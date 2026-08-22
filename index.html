@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="VIG Neonatal"/>
+<meta name="theme-color" content="#0a1628"/>
+<meta name="description" content="Calculadora VIG Neonatal — Velocidad de Infusión de Glucosa y Manejo de Hipoglicemia Neonatal"/>
+<title>VIG Neonatal · CDSS</title>
+<style>
+:root {
+  --bg-deep: #0a1628;
+  --bg-mid: #0f2035;
+  --bg-card: rgba(255,255,255,0.03);
+  --border-subtle: rgba(255,255,255,0.07);
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-dim: #64748b;
+  --text-bright: #f0f9ff;
+  --accent-blue: #0ea5e9;
+  --accent-blue-light: #7dd3fc;
+  --accent-blue-deep: #2563eb;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --orange: #f97316;
+  --red: #ef4444;
+  --red-deep: #dc2626;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;
+  background:linear-gradient(165deg,var(--bg-deep) 0%,var(--bg-mid) 30%,#0d1929 70%,#081320 100%);
+  color:var(--text-primary);
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+input,select,button{font-family:inherit;-webkit-appearance:none;appearance:none}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* ── Header ── */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:linear-gradient(135deg,rgba(15,45,75,0.97),rgba(8,30,55,0.99));
+  border-bottom:1px solid rgba(56,189,248,0.18);
+  padding:calc(var(--safe-top) + 14px) 20px 12px;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.header-inner{max-width:520px;margin:0 auto}
+.header-row{display:flex;align-items:center;gap:10px}
+.header-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent-blue),var(--accent-blue-deep));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+  box-shadow:0 2px 12px rgba(14,165,233,0.35);
+}
+.header h1{font-size:1.05rem;font-weight:700;color:var(--text-bright);letter-spacing:-0.01em;line-height:1.2}
+.header .subtitle{font-size:0.68rem;color:#64b5f6;font-weight:500;margin-top:1px}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:4px;margin-top:12px}
+.tab-btn{
+  flex:1;padding:7px 8px;border:none;border-radius:7px;
+  font-size:0.73rem;font-weight:600;cursor:pointer;
+  transition:background .2s,color .2s,box-shadow .2s;
+  background:rgba(255,255,255,0.06);color:var(--text-secondary);
+  box-shadow:none;
+}
+.tab-btn.active{
+  background:linear-gradient(135deg,var(--accent-blue),var(--accent-blue-deep));
+  color:#fff;box-shadow:0 2px 8px rgba(14,165,233,0.3);
+}
+
+/* ── Content ── */
+.content{max-width:520px;margin:0 auto;padding:16px 16px calc(var(--safe-bottom) + 80px)}
+.tab-panel{display:none;flex-direction:column;gap:14px}
+.tab-panel.visible{display:flex}
+
+/* ── Cards ── */
+.card{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:14px;padding:14px 16px;
+}
+.card.accent{
+  background:linear-gradient(135deg,rgba(239,68,68,0.06),rgba(239,68,68,0.02));
+  border-color:rgba(239,68,68,0.25);
+}
+.card-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.card-header .icon{font-size:1rem}
+.card-header h3{font-size:0.82rem;font-weight:700;color:var(--text-bright)}
+.card.accent .card-header h3{color:#fca5a5}
+
+/* ── Inputs ── */
+.field{margin-bottom:12px}
+.field-label{
+  display:block;font-size:0.7rem;color:var(--text-secondary);
+  font-weight:600;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em;
+}
+.input{
+  width:100%;padding:9px 12px;border-radius:8px;
+  border:1px solid rgba(255,255,255,0.12);
+  background:rgba(255,255,255,0.05);color:var(--text-primary);
+  font-size:0.82rem;outline:none;
+  font-variant-numeric:tabular-nums;
+}
+.input:focus{border-color:rgba(14,165,233,0.5)}
+.input.danger{border-color:rgba(239,68,68,0.5);background:rgba(239,68,68,0.08)}
+select.input{cursor:pointer;padding-right:8px}
+.row-flex{display:flex;gap:6px}
+.row-flex .input{flex:1}
+.row-flex select.input{width:120px;flex:none}
+
+/* ── Dextrose chips ── */
+.dex-chips{display:flex;flex-wrap:wrap;gap:5px}
+.dex-chip{
+  padding:6px 11px;border-radius:7px;
+  border:1px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.04);color:var(--text-secondary);
+  font-size:0.78rem;font-weight:500;cursor:pointer;
+  transition:all .15s;
+}
+.dex-chip.active{
+  border:1.5px solid var(--accent-blue);
+  background:rgba(14,165,233,0.2);
+  color:var(--accent-blue-light);font-weight:700;
+}
+
+/* ── Result display ── */
+.result-box{
+  border-radius:14px;padding:18px 16px;text-align:center;
+  border-width:1.5px;border-style:solid;
+}
+.result-label{
+  font-size:0.7rem;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:0.08em;font-weight:600;
+}
+.result-value{
+  font-size:2.6rem;font-weight:800;line-height:1.1;
+  margin:6px 0 2px;font-variant-numeric:tabular-nums;
+}
+.result-unit{font-size:0.82rem;font-weight:600;margin-bottom:8px}
+.result-badge{
+  display:inline-block;padding:4px 14px;border-radius:20px;
+  font-size:0.72rem;font-weight:700;
+}
+.result-equiv{margin-top:10px;font-size:0.72rem;color:var(--text-secondary)}
+.result-equiv strong{color:var(--text-primary)}
+
+/* ── Critical alert ── */
+.critical-alert{
+  margin-top:14px;padding:12px;text-align:left;
+  background:rgba(220,38,38,0.12);
+  border:1px solid rgba(220,38,38,0.4);border-radius:10px;
+}
+.critical-alert .title{font-size:0.8rem;font-weight:700;color:#fca5a5;margin-bottom:4px}
+.critical-alert .body{font-size:0.72rem;color:#fda4af;line-height:1.5}
+
+/* ── Symptom buttons ── */
+.symptom-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;border-radius:8px;width:100%;
+  border:1px solid rgba(255,255,255,0.08);
+  background:rgba(255,255,255,0.03);color:#64748b;
+  font-size:0.76rem;cursor:pointer;text-align:left;
+  transition:all .15s;font-weight:400;
+}
+.symptom-btn.active{
+  border:1.5px solid rgba(14,165,233,0.5);
+  background:rgba(14,165,233,0.1);color:var(--text-primary);font-weight:600;
+}
+.symptom-btn.active.seizure{
+  border-color:rgba(239,68,68,0.6);background:rgba(239,68,68,0.12);
+}
+.symptom-btn .icon{font-size:1rem}
+.symptom-btn .check{margin-left:auto;font-size:0.9rem}
+
+/* ── Hypo warning ── */
+.hypo-warn{
+  padding:8px 12px;background:rgba(239,68,68,0.1);border-radius:8px;
+  font-size:0.73rem;color:#fca5a5;font-weight:600;margin-top:-4px;
+}
+
+/* ── Decision boxes ── */
+.decision-box{
+  padding:10px 14px;border-radius:8px;margin-bottom:10px;
+}
+.decision-box.emergency{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4)}
+.decision-box .dtitle{font-size:0.78rem;font-weight:700;color:#fca5a5}
+.decision-box .dbody{font-size:0.72rem;color:#fda4af;margin-top:3px}
+.clinical-text{font-size:0.76rem;color:var(--text-primary);line-height:1.7}
+
+/* ── Mini stats ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini-stat{
+  padding:10px 12px;text-align:center;border-radius:10px;
+  background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.15);
+}
+.mini-stat .ms-label{font-size:0.65rem;color:var(--text-secondary);margin-bottom:3px}
+.mini-stat .ms-value{font-size:1.1rem;font-weight:700;color:var(--accent-blue-light)}
+.mini-stat .ms-sub{font-size:0.6rem;color:var(--text-dim)}
+
+/* ── Info box ── */
+.info-box{
+  margin-top:10px;padding:8px 12px;border-radius:8px;
+  font-size:0.7rem;line-height:1.6;
+}
+.info-box.blue{background:rgba(14,165,233,0.08);color:var(--accent-blue-light)}
+.info-box.amber{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#fbbf24}
+.info-box.red{background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.3);color:#fca5a5;font-weight:600}
+
+/* ── Escalation table ── */
+.esc-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.esc-table{width:100%;border-collapse:collapse;font-size:0.78rem}
+.esc-table thead tr{background:rgba(30,64,90,0.85)}
+.esc-table th{
+  padding:8px 6px;text-align:center;color:var(--text-secondary);
+  font-weight:600;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;
+}
+.esc-table td{padding:7px 6px;text-align:center;color:var(--text-primary);border-bottom:1px solid rgba(255,255,255,0.08)}
+.esc-table td.crit{color:#fca5a5;font-weight:700;background:rgba(220,38,38,0.15)}
+
+/* ── Escalation steps ── */
+.esc-step{display:flex;gap:10px;padding:10px 12px;border-radius:10px;border-width:1px;border-style:solid}
+.esc-num{
+  width:28px;height:28px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:0.82rem;flex-shrink:0;
+}
+.esc-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+.esc-gir{font-size:0.73rem;font-weight:700}
+.esc-detail{font-size:0.7rem;color:var(--text-secondary)}
+.esc-desc{font-size:0.7rem;color:#cbd5e1;line-height:1.4}
+.esc-rate{font-size:0.67rem;color:var(--text-dim);margin-top:3px}
+
+/* ── Protocol labs ── */
+.lab-item{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:7px;font-size:0.74rem;
+}
+.lab-item.priority{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#fca5a5;font-weight:600}
+.lab-item.normal{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);color:#cbd5e1}
+.lab-item .tag{margin-left:auto;font-size:0.62rem;color:#f87171}
+.lab-item .dot{font-size:0.6rem;opacity:0.5}
+
+/* ── Differential grid ── */
+.diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.72rem}
+.diff-cell{
+  padding:8px 10px;border-radius:8px;
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);
+}
+.diff-cell .cat{font-weight:700;color:var(--accent-blue-light);margin-bottom:3px;font-size:0.7rem}
+.diff-cell .items{color:var(--text-secondary);line-height:1.4}
+
+/* ── References ── */
+.ref-item{padding:10px 12px;border-radius:8px;border-width:1px;border-style:solid}
+.ref-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.ref-tag{
+  display:inline-block;padding:2px 8px;border-radius:4px;
+  font-size:0.62rem;font-weight:700;
+}
+.ref-num{font-size:0.62rem;color:var(--text-dim)}
+.ref-text{color:#cbd5e1;line-height:1.5;font-size:0.72rem}
+
+/* ── Footer ── */
+.footer{text-align:center;padding:16px 0;font-size:0.65rem;color:#475569;line-height:1.5}
+.footer .author{font-weight:600;color:var(--text-dim)}
+
+/* ── Hydrocortisone card ── */
+.hydro-text{font-size:0.74rem;color:var(--text-primary);line-height:1.7}
+
+/* ── Quick GIR calc ── */
+.qgir-row{display:flex;gap:10px;margin-bottom:12px}
+.qgir-row>div{flex:1}
+.qgir-label{display:block;font-size:0.67rem;color:var(--text-secondary);font-weight:600;margin-bottom:4px;text-transform:uppercase}
+
+/* ── Evidence note ── */
+.evidence-note{
+  margin-top:12px;font-size:0.65rem;color:var(--text-dim);line-height:1.5;
+  padding:8px 10px;background:rgba(255,255,255,0.02);border-radius:6px;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ HEADER ═══════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-row">
+      <div class="header-icon">📊</div>
+      <div>
+        <h1>Calculadora VIG Neonatal</h1>
+        <div class="subtitle">Velocidad de Infusión de Glucosa · Manejo de Hipoglicemia</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="calc">Calculadora</button>
+      <button class="tab-btn" data-tab="escalation">Escalamiento</button>
+      <button class="tab-btn" data-tab="protocol">Protocolo</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════ CONTENT ═══════ -->
+<main class="content">
+
+  <!-- ▸▸▸ CALCULADORA ▸▸▸ -->
+  <section id="panel-calc" class="tab-panel visible">
+
+    <!-- Datos del paciente -->
+    <div class="card">
+      <div class="card-header"><span class="icon">👶</span><h3>Datos del paciente</h3></div>
+      <div class="field">
+        <label class="field-label">Peso (kg)</label>
+        <input id="weight" class="input" type="number" step="0.01" min="0.3" max="15" placeholder="ej: 2.5" inputmode="decimal"/>
+      </div>
+      <div class="field">
+        <label class="field-label">Concentración Dextrosa (%)</label>
+        <div class="dex-chips" id="dexChips"></div>
+      </div>
+      <div class="field">
+        <label class="field-label">Velocidad de infusión</label>
+        <div class="row-flex">
+          <input id="rate" class="input" type="number" step="0.1" min="0" placeholder="mL/h" inputmode="decimal"/>
+          <select id="rateType" class="input">
+            <option value="mlhr">mL/hora</option>
+            <option value="mlkgday">mL/kg/día</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultado VIG -->
+    <div id="resultBox" style="display:none"></div>
+
+    <!-- Evaluación clínica -->
+    <div class="card">
+      <div class="card-header"><span class="icon">🩸</span><h3>Evaluación clínica</h3></div>
+      <div class="field">
+        <label class="field-label">Glicemia capilar (mg/dL)</label>
+        <input id="glucose" class="input" type="number" step="1" min="0" max="500" placeholder="ej: 35" inputmode="numeric"/>
+      </div>
+      <div id="hypoWarn" style="display:none"></div>
+      <div style="margin-top:8px">
+        <div style="font-size:0.73rem;color:var(--text-secondary);font-weight:600;margin-bottom:8px">
+          Síntomas presentes (<span id="symptomCount">0</span>):
+        </div>
+        <div id="symptomList" style="display:flex;flex-direction:column;gap:5px"></div>
+      </div>
+    </div>
+
+    <!-- Decisión clínica -->
+    <div id="decisionCard" style="display:none"></div>
+
+    <!-- Bolo de rescate -->
+    <div id="bolusCard" style="display:none"></div>
+  </section>
+
+  <!-- ▸▸▸ ESCALAMIENTO ▸▸▸ -->
+  <section id="panel-escalation" class="tab-panel">
+    <div id="escContent"></div>
+  </section>
+
+  <!-- ▸▸▸ PROTOCOLO ▸▸▸ -->
+  <section id="panel-protocol" class="tab-panel">
+
+    <!-- Muestra crítica -->
+    <div class="card">
+      <div class="card-header"><span class="icon">🧪</span><h3>Muestra crítica</h3></div>
+      <div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:10px;line-height:1.5">
+        Tomar durante el episodio de hipoglicemia (glucosa &lt; 47 mg/dL), <strong style="color:var(--text-primary)">antes</strong> de corregir. Si VIG ≥ 12.5 mg/kg/min sin respuesta, estas muestras son obligatorias.
+      </div>
+      <div id="labList" style="display:flex;flex-direction:column;gap:4px"></div>
+      <div class="info-box amber" style="margin-top:12px">
+        💡 <strong>Seguimiento:</strong> Las determinaciones de seguimiento se realizan con <strong>glicemia capilar</strong> (POC). La confirmación diagnóstica y la muestra crítica requieren <strong>glucosa sérica</strong> de laboratorio central.
+      </div>
+    </div>
+
+    <!-- Hidrocortisona -->
+    <div class="card">
+      <div class="card-header"><span class="icon">💊</span><h3>Hidrocortisona</h3></div>
+      <div class="hydro-text" id="hydroText"></div>
+    </div>
+
+    <!-- Diferenciales -->
+    <div class="card">
+      <div class="card-header"><span class="icon">🔍</span><h3>Diagnósticos diferenciales</h3></div>
+      <div class="diff-grid" id="diffGrid"></div>
+    </div>
+
+    <!-- Diazóxido -->
+    <div class="card">
+      <div class="card-header"><span class="icon">💊</span><h3>Diazóxido (segunda línea)</h3></div>
+      <div class="hydro-text" id="diazoxideText"></div>
+    </div>
+
+    <!-- Referencias -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📚</span><h3>Referencias bibliográficas</h3></div>
+      <div id="refList" style="display:flex;flex-direction:column;gap:10px;font-size:0.72rem"></div>
+      <div class="evidence-note">
+        La AAP y PES definen umbrales operativos distintos. La CPS avala Dx 15–20% por vía periférica basada en un ECA (n=121). La BAPM recomienda escalar VIG en incrementos de 2 mg/kg/min. Todas las guías concuerdan en que VIG &gt; 8 mg/kg/min en las primeras 24h debe hacer sospechar hiperinsulinismo. La PES 2015 establece umbrales de acción de &lt; 50 mg/dL en las primeras 48h y &lt; 60 mg/dL después de 48h.
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="author">Dr. Jano Jaramillo 2026</div>
+      Herramienta de apoyo clínico — No reemplaza el juicio médico
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════
+   VIG NEONATAL CDSS — ENGINE
+   Single-file, offline-capable, zero dependencies
+   ═══════════════════════════════════════════ */
+
+// ── Constants ──
+const DEXTROSE_OPTIONS = [5, 7.5, 10, 12.5, 15, 20, 25];
+const ESC_CONCENTRATIONS = [10, 12.5, 15, 20];
+const HYDRO_THRESHOLD = 12.5;
+const HYPO_THRESHOLD = 47;
+const ESC_RATES = [60, 80, 100, 120, 150];
+
+const SYMPTOMS = [
+  { id:"poorSuction", label:"Pobre succión / Rechazo al alimento", icon:"🍼" },
+  { id:"tachycardia", label:"Taquicardia (FC > 160 lpm)", icon:"💓" },
+  { id:"tachypnea",   label:"Taquipnea (FR > 60 rpm)", icon:"🫁" },
+  { id:"cyanosis",    label:"Cianosis asociada", icon:"🔵" },
+  { id:"tremors",     label:"Temblores / Jitteriness", icon:"🤲" },
+  { id:"seizures",    label:"Convulsiones", icon:"⚡" },
+  { id:"lethargy",    label:"Letargia / Hipotonía", icon:"😴" },
+  { id:"apnea",       label:"Episodios de apnea", icon:"⏸️" },
+  { id:"hypothermia", label:"Hipotermia", icon:"🌡️" },
+  { id:"weakCry",     label:"Llanto débil o agudo", icon:"🔊" },
+];
+
+const CRITICAL_LABS = [
+  "Insulina sérica","Glucagón","Cortisol sérico","Glucosa sérica (lab central)",
+  "Hormona de crecimiento","Ácidos grasos libres","β-hidroxibutirato","Péptido C",
+  "Lactato","Amonio","Acilcarnitinas (perfil)","Aminoácidos plasmáticos",
+];
+
+const DIFFERENTIALS = [
+  { cat:"Hiperinsulinismo", items:"Congénito (KATP, GDH-HI, GCK-HI), transitorio, IDM, Beckwith-Wiedemann" },
+  { cat:"Endocrino", items:"Déficit GH, insuf. suprarrenal, hipopituitarismo, hipotiroidismo congénito" },
+  { cat:"Metabólico", items:"Glucogenosis (I, III, VI, IX), galactosemia, def. oxidación AG, fructosemia" },
+  { cat:"Otros", items:"Sepsis, asfixia perinatal, policitemia, hipotermia, RCIU, prematuridad tardía" },
+];
+
+const REFERENCES = [
+  { tag:"AAP", color:"#3b82f6", text:"Committee on Fetus and Newborn. Postnatal Glucose Homeostasis in Late-Preterm and Term Infants. Pediatrics. 2011;127(3):575–579. Actualización AAP 2022 — Screening and Management of Postnatal Glucose Homeostasis in Late-Preterm and Term Newborns." },
+  { tag:"CPS", color:"#ef4444", text:"Narvey MR, Marks SD; Canadian Paediatric Society. The screening and management of newborns at risk for low blood glucose. Paediatr Child Health. 2019;24(8):536–554." },
+  { tag:"EFCNI/BAPM", color:"#10b981", text:"Giouleka S, et al. Diagnosis and Management of Neonatal Hypoglycemia: A Comprehensive Review of Guidelines (AAP, BAPM, EFCNI, CPS, PES, AUS). Children. 2023;10(7):1220." },
+  { tag:"PES", color:"#f59e0b", text:"Thornton PS, et al. Recommendations from the Pediatric Endocrine Society for Evaluation and Management of Persistent Hypoglycemia in Neonates, Infants, and Children. J Pediatr. 2015;167(2):238–245." },
+  { tag:"Sugar Babies", color:"#8b5cf6", text:"Harris DL, et al. Dextrose gel for neonatal hypoglycaemia (the Sugar Babies Study): a randomised, double-blind, placebo-controlled trial. Lancet. 2013;382(9910):2077–2083. hypoEXIT Trial — Harris DL, et al. Lancet. 2022;400(10347):253–264." },
+];
+
+const ESC_STEPS = [
+  { step:1, gir:"5–6",  conc:"Dx 10%",   vol:"60–80",  desc:"Inicio estándar. Bolo 200 mg/kg si sintomático. Considerar gel de dextrosa 40% (200 mg/kg bucal) si tolera vía oral.", color:"#10b981" },
+  { step:2, gir:"6–8",  conc:"Dx 10%",   vol:"80–120", desc:"Aumentar volumen. Control capilar c/30–60 min.", color:"#3b82f6" },
+  { step:3, gir:"8–10", conc:"Dx 12.5%", vol:"80–120", desc:"Aumentar concentración. Considerar acceso central si >12.5%. Sospechar HI si persiste >48h.", color:"#f59e0b" },
+  { step:4, gir:"10–12",conc:"Dx 15%",   vol:"80–100", desc:"Sospechar hiperinsulinismo si >8 mg/kg/min en primeras 24h. Considerar diazóxido si confirmado.", color:"#f97316" },
+  { step:5, gir:"≥12.5",conc:"Dx 15–20%",vol:"80–120", desc:"HIDROCORTISONA 5 mg/kg IV c/6–8h. Muestra crítica obligatoria. Referencia a Endocrinología. Considerar octreotida si refractario.", color:"#ef4444" },
+];
+
+// ── State ──
+let state = {
+  weight: "", dextrose: 10, rateType: "mlhr", rate: "",
+  glucose: "", symptoms: {}, activeTab: "calc",
+  qgirTarget: 8, qgirConc: 10,
+};
+
+// ── Core calculations ──
+function calcGIR(w, conc, rateMLH) {
+  if (!w || !conc || !rateMLH || w <= 0) return 0;
+  return (conc * rateMLH) / (6 * w);
+}
+function calcRate(w, conc, gir) {
+  if (!w || !conc || !gir || w <= 0 || conc <= 0) return 0;
+  return (gir * 6 * w) / conc;
+}
+function severity(gir) {
+  if (gir <= 0) return null;
+  if (gir < 4)    return { label:"VIG baja",         color:"#f59e0b" };
+  if (gir <= 6)   return { label:"VIG basal",        color:"#10b981" };
+  if (gir <= 8)   return { label:"VIG moderada",     color:"#3b82f6" };
+  if (gir <= 12)  return { label:"VIG elevada",      color:"#f97316" };
+  if (gir <= 12.5)return { label:"VIG muy elevada",  color:"#ef4444" };
+  return { label:"⚠️ UMBRAL CRÍTICO", color:"#dc2626" };
+}
+
+// ── DOM helpers ──
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => {
+    if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else el.setAttribute(k, v);
+  });
+  children.flat().forEach(c => {
+    if (c == null) return;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return el;
+}
+
+// ── Init tabs ──
+function initTabs() {
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.activeTab = btn.dataset.tab;
+      $$('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      $$('.tab-panel').forEach(p => p.classList.toggle('visible', p.id === 'panel-' + state.activeTab));
+      if (state.activeTab === 'escalation') renderEscalation();
+    });
+  });
+}
+
+// ── Init dextrose chips ──
+function initDexChips() {
+  const container = $('#dexChips');
+  DEXTROSE_OPTIONS.forEach(d => {
+    const btn = h('button', { class: 'dex-chip' + (d === state.dextrose ? ' active' : ''), onClick: () => {
+      state.dextrose = d;
+      container.querySelectorAll('.dex-chip').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === d));
+      update();
+    }}, d + '%');
+    container.appendChild(btn);
+  });
+}
+
+// ── Init symptoms ──
+function initSymptoms() {
+  const list = $('#symptomList');
+  SYMPTOMS.forEach(s => {
+    const btn = h('button', {
+      class: 'symptom-btn',
+      'data-id': s.id,
+      onClick: () => {
+        state.symptoms[s.id] = !state.symptoms[s.id];
+        btn.classList.toggle('active', state.symptoms[s.id]);
+        if (s.id === 'seizures') btn.classList.toggle('seizure', state.symptoms[s.id]);
+        const check = btn.querySelector('.check');
+        check.textContent = state.symptoms[s.id] ? '✓' : '';
+        update();
+      }
+    }, h('span',{class:'icon'},s.icon), s.label, h('span',{class:'check'},''));
+    list.appendChild(btn);
+  });
+}
+
+// ── Init labs ──
+function initLabs() {
+  const list = $('#labList');
+  CRITICAL_LABS.forEach((lab, i) => {
+    const isPri = i < 4;
+    const item = h('div', { class: 'lab-item ' + (isPri ? 'priority' : 'normal') },
+      h('span',{class:'dot'}, isPri ? '🔴' : '🔵'),
+      lab,
+      ...(isPri ? [h('span',{class:'tag'},'PRIORITARIO')] : [])
+    );
+    list.appendChild(item);
+  });
+}
+
+// ── Init differentials ──
+function initDiffs() {
+  const grid = $('#diffGrid');
+  DIFFERENTIALS.forEach(d => {
+    grid.appendChild(h('div',{class:'diff-cell'},
+      h('div',{class:'cat'}, d.cat),
+      h('div',{class:'items'}, d.items)
+    ));
+  });
+}
+
+// ── Init references ──
+function initRefs() {
+  const list = $('#refList');
+  REFERENCES.forEach((r, i) => {
+    const item = h('div',{class:'ref-item', style:{background:r.color+'08',borderColor:r.color+'20'}},
+      h('div',{class:'ref-head'},
+        h('span',{class:'ref-tag', style:{background:r.color+'20',color:r.color}}, r.tag),
+        h('span',{class:'ref-num'}, 'Ref. '+(i+1))
+      ),
+      h('div',{class:'ref-text'}, r.text)
+    );
+    list.appendChild(item);
+  });
+}
+
+// ── Init hydrocortisone text ──
+function initHydro() {
+  updateHydro();
+}
+
+// ── Init diazoxide text ──
+function initDiazoxide() {
+  const el = $('#diazoxideText');
+  el.innerHTML = `
+    <strong style="color:#f59e0b">Indicación:</strong> Hiperinsulinismo congénito confirmado o sospecha alta (VIG &gt; 8 mg/kg/min persistente).<br><br>
+    <strong>Dosis:</strong> 5–15 mg/kg/día VO dividido c/8–12h. Inicio: 5 mg/kg/día, titular al alza c/48–72h.<br><br>
+    <strong>Monitoreo:</strong> Retención hídrica (peso diario), hipertricosis, hiperuricemia. Considerar uso concomitante de hidroclorotiazida 2 mg/kg/día para sinergismo y reducción de retención hídrica.<br><br>
+    <strong>Respuesta:</strong> Evaluable a las 5 días. Si no responde → considerar formas focales (KATP) → 18F-DOPA PET/CT → cirugía pancreática.
+    <div class="info-box amber" style="margin-top:10px">
+      ⚠️ <strong>Contraindicaciones relativas:</strong> Cardiopatía con shunt D→I, hiperuricemia severa. En neonatos prematuros extremos, valorar riesgo-beneficio.
+    </div>
+  `;
+}
+
+function updateHydro() {
+  const w = parseFloat(state.weight) || 0;
+  const el = $('#hydroText');
+  el.innerHTML = `
+    <strong style="color:#f59e0b">Indicación:</strong> VIG ≥ 12.5 mg/kg/min sin lograr euglicemia<br><br>
+    <strong>Dosis:</strong> 5 mg/kg/dosis IV cada 6–8 horas<br>
+    ${w > 0 ? `<span style="color:var(--accent-blue-light)">→ Para ${w} kg: <strong>${(5*w).toFixed(1)} mg</strong> por dosis</span><br>` : ''}
+    <br>
+    <strong>Mecanismo:</strong> Estimula la gluconeogénesis hepática y reduce la utilización periférica de glucosa. Efecto mediado por receptores glucocorticoides hepáticos (PEPCK, G6Pasa).<br><br>
+    <strong>Precaución:</strong> Descartar insuficiencia suprarrenal. Evaluar cortisol sérico previo al inicio. No usar como primera línea sin haber agotado escalamiento de VIG.
+  `;
+}
+
+// ── Render escalation tab ──
+function renderEscalation() {
+  const w = parseFloat(state.weight) || 0;
+  const container = $('#escContent');
+  container.innerHTML = '';
+
+  if (!w) {
+    container.appendChild(h('div',{class:'card'},
+      h('div',{class:'card-header'}, h('span',{class:'icon'},'📏'), h('h3',{},'⚠️ Ingrese peso')),
+      h('p',{style:{fontSize:'0.78rem',color:'var(--text-secondary)'}},
+        'Regrese a la pestaña Calculadora e ingrese el peso del paciente para generar la tabla de escalamiento.')
+    ));
+    return;
+  }
+
+  // Table card
+  const tableCard = h('div',{class:'card'},
+    h('div',{class:'card-header'}, h('span',{class:'icon'},'📈'), h('h3',{},`Tabla de escalamiento — ${w} kg`)),
+    h('div',{style:{fontSize:'0.7rem',color:'var(--text-secondary)',marginBottom:'10px'}},
+      'VIG (mg/kg/min) según concentración y volumen. Valores ', h('span',{style:{color:'#fca5a5'}},'rojos ⚠️'), ' indican VIG ≥ 12.5 (umbral hidrocortisona).')
+  );
+
+  // Build table
+  const table = h('table',{class:'esc-table'});
+  const thead = h('thead',{}, h('tr',{},
+    h('th',{},'Vel. (mL/kg/d)'),
+    ...ESC_CONCENTRATIONS.map(c => h('th',{},`Dx ${c}%`))
+  ));
+  table.appendChild(thead);
+  const tbody = h('tbody');
+  ESC_RATES.forEach(r => {
+    const tr = h('tr',{}, h('td',{},String(r)));
+    ESC_CONCENTRATIONS.forEach(c => {
+      const mlhr = (r * w) / 24;
+      const gir = calcGIR(w, c, mlhr);
+      const sev = severity(gir);
+      const isCrit = gir >= HYDRO_THRESHOLD;
+      const td = h('td',{
+        class: isCrit ? 'crit' : '',
+        style: !isCrit && sev ? {color:sev.color, fontWeight: gir > 8 ? '600' : '400'} : {}
+      }, gir.toFixed(1) + (isCrit ? ' ⚠️' : ''));
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  tableCard.appendChild(h('div',{class:'esc-table-wrap'}, table));
+  container.appendChild(tableCard);
+
+  // Steps card
+  const stepsCard = h('div',{class:'card'},
+    h('div',{class:'card-header'}, h('span',{class:'icon'},'🔼'), h('h3',{},'Protocolo de escalamiento'))
+  );
+  const stepsWrap = h('div',{style:{display:'flex',flexDirection:'column',gap:'10px'}});
+  ESC_STEPS.forEach(s => {
+    const stepEl = h('div',{class:'esc-step', style:{background:s.color+'08',borderColor:s.color+'25'}},
+      h('div',{class:'esc-num', style:{background:s.color+'20',color:s.color}}, String(s.step)),
+      h('div',{style:{flex:'1'}},
+        h('div',{class:'esc-meta'},
+          h('span',{class:'esc-gir', style:{color:s.color}}, 'VIG '+s.gir),
+          h('span',{class:'esc-detail'}, s.conc+' · '+s.vol+' mL/kg/d')
+        ),
+        h('div',{class:'esc-desc'}, s.desc),
+        ...(s.step <= 4 && w > 0 ? [h('div',{class:'esc-rate'},
+          `Rate ≈ ${(parseFloat(s.vol.split('–')[0])*w/24).toFixed(1)}–${(parseFloat(s.vol.split('–')[1]||s.vol.split('–')[0])*w/24).toFixed(1)} mL/h`
+        )] : [])
+      )
+    );
+    stepsWrap.appendChild(stepEl);
+  });
+  stepsCard.appendChild(stepsWrap);
+  container.appendChild(stepsCard);
+
+  // Quick GIR calc card
+  const qCard = h('div',{class:'card'},
+    h('div',{class:'card-header'}, h('span',{class:'icon'},'🎯'), h('h3',{},'Calcular goteo para VIG objetivo'))
+  );
+
+  const girInput = h('input',{class:'input',type:'number',step:'0.5',min:'2',max:'20',value:String(state.qgirTarget),inputmode:'decimal',
+    onInput:(e)=>{state.qgirTarget=parseFloat(e.target.value)||0;updateQGIR(qCard,w)}});
+  const concSelect = h('select',{class:'input',style:{cursor:'pointer'},
+    onChange:(e)=>{state.qgirConc=parseFloat(e.target.value);updateQGIR(qCard,w)}});
+  DEXTROSE_OPTIONS.forEach(d => {
+    const opt = h('option',{value:String(d)}, d+'%');
+    if (d === state.qgirConc) opt.selected = true;
+    concSelect.appendChild(opt);
+  });
+
+  const qRow = h('div',{class:'qgir-row'},
+    h('div',{}, h('label',{class:'qgir-label'},'VIG objetivo'), girInput),
+    h('div',{}, h('label',{class:'qgir-label'},'Dx %'), concSelect)
+  );
+  qCard.appendChild(qRow);
+
+  const qResults = h('div',{id:'qgirResults'});
+  qCard.appendChild(qResults);
+  container.appendChild(qCard);
+  updateQGIR(qCard, w);
+}
+
+function updateQGIR(card, w) {
+  const results = card.querySelector('#qgirResults');
+  results.innerHTML = '';
+  const reqRate = calcRate(w, state.qgirConc, state.qgirTarget);
+  const mlkgday = w > 0 ? (reqRate * 24) / w : 0;
+
+  const grid = h('div',{class:'stats-grid'},
+    h('div',{class:'mini-stat'},
+      h('div',{class:'ms-label'},'Velocidad'),
+      h('div',{class:'ms-value'}, reqRate.toFixed(1)+' mL/h'),
+      h('div',{class:'ms-sub'}, mlkgday.toFixed(1)+' mL/kg/día')
+    ),
+    h('div',{class:'mini-stat'},
+      h('div',{class:'ms-label'},'VIG resultante'),
+      h('div',{class:'ms-value'}, state.qgirTarget.toFixed(1)),
+      h('div',{class:'ms-sub'}, `mg/kg/min con Dx ${state.qgirConc}%`)
+    )
+  );
+  results.appendChild(grid);
+
+  if (state.qgirTarget >= HYDRO_THRESHOLD) {
+    results.appendChild(h('div',{class:'info-box red',style:{marginTop:'8px'}},
+      '⚠️ VIG ≥ 12.5 → Hidrocortisona + muestra crítica obligatoria'));
+  }
+  if (mlkgday > 150) {
+    results.appendChild(h('div',{class:'info-box amber',style:{marginTop:'6px',fontSize:'0.67rem'}},
+      '⚠️ Volumen > 150 mL/kg/día — Riesgo de sobrecarga hídrica. Considerar aumentar concentración.'));
+  }
+}
+
+// ── Main update ──
+function update() {
+  const w = parseFloat(state.weight) || 0;
+  const r = parseFloat(state.rate) || 0;
+  const g = parseFloat(state.glucose);
+  let effectiveRate = r;
+  if (state.rateType === 'mlkgday' && w > 0) effectiveRate = (r * w) / 24;
+
+  const gir = calcGIR(w, state.dextrose, effectiveRate);
+  const sev = severity(gir);
+  const isHypo = g > 0 && g < HYPO_THRESHOLD;
+  const symptomKeys = Object.keys(state.symptoms).filter(k => state.symptoms[k]);
+  const hasSx = symptomKeys.length > 0;
+  const hasSeizures = !!state.symptoms.seizures;
+  const isCrit = gir >= HYDRO_THRESHOLD;
+
+  // Symptom count
+  $('#symptomCount').textContent = symptomKeys.length;
+
+  // Glucose input styling
+  const glucoseInput = $('#glucose');
+  glucoseInput.classList.toggle('danger', isHypo);
+
+  // Hypo warning
+  const hypoWarn = $('#hypoWarn');
+  if (isHypo) {
+    hypoWarn.style.display = 'block';
+    hypoWarn.innerHTML = '<div class="hypo-warn">⚠️ Hipoglicemia (&lt; 47 mg/dL) — Seguimiento con glicemia capilar cada 30–60 min</div>';
+  } else {
+    hypoWarn.style.display = 'none';
+  }
+
+  // Result box
+  const resultBox = $('#resultBox');
+  if (gir > 0 && sev) {
+    resultBox.style.display = 'block';
+    let equivHTML = '';
+    if (state.rateType === 'mlhr') {
+      equivHTML = `<div class="result-equiv">Equivalente: <strong>${w > 0 ? ((effectiveRate*24)/w).toFixed(1) : '—'} mL/kg/día</strong></div>`;
+    } else {
+      equivHTML = `<div class="result-equiv">Equivalente: <strong>${effectiveRate.toFixed(1)} mL/hora</strong></div>`;
+    }
+    let critHTML = '';
+    if (isCrit) {
+      critHTML = `
+        <div class="critical-alert">
+          <div class="title">⚠️ VIG ≥ 12.5 mg/kg/min — ALERTA CRÍTICA</div>
+          <div class="body">
+            • Iniciar <strong>Hidrocortisona</strong> 5 mg/kg/dosis IV c/6–8h<br>
+            • Tomar <strong>muestra crítica</strong> durante hipoglicemia<br>
+            • Considerar hiperinsulinismo congénito<br>
+            • Consulta a Endocrinología Pediátrica<br>
+            • Evaluar necesidad de diazóxido u octreotida
+          </div>
+        </div>`;
+    }
+    resultBox.innerHTML = `
+      <div class="result-box" style="background:linear-gradient(135deg,${sev.color}15,${sev.color}08);border-color:${sev.color}40">
+        <div class="result-label">Velocidad de Infusión de Glucosa</div>
+        <div class="result-value" style="color:${sev.color}">${gir.toFixed(2)}</div>
+        <div class="result-unit" style="color:${sev.color}">mg/kg/min</div>
+        <div class="result-badge" style="background:${sev.color}20;color:${sev.color}">${sev.label}</div>
+        ${equivHTML}
+        ${critHTML}
+      </div>`;
+  } else {
+    resultBox.style.display = 'none';
+  }
+
+  // Decision card
+  const decisionCard = $('#decisionCard');
+  if (isHypo || hasSx) {
+    decisionCard.style.display = 'block';
+    const bolusD10 = w > 0 ? (2*w).toFixed(1) : '0';
+    const bolusG = w > 0 ? (200*w/1000).toFixed(2) : '0';
+    let inner = '<div class="card accent"><div class="card-header"><span class="icon">🚨</span><h3>Decisión clínica</h3></div>';
+
+    if (hasSeizures) {
+      inner += `<div class="decision-box emergency">
+        <div class="dtitle">⚡ CONVULSIONES — EMERGENCIA</div>
+        <div class="dbody">Bolo de Dx 10%: <strong>${bolusD10} mL</strong> (${bolusG} g) IV en 3–5 min. Confirmar con glucosa sérica. No demorar tratamiento.</div>
+      </div>`;
+    }
+
+    inner += '<div class="clinical-text">';
+    if (isHypo && !hasSx) {
+      inner += `<strong style="color:#f59e0b">Hipoglicemia asintomática:</strong><br>
+        ① Gel de dextrosa 40% bucal (200 mg/kg) si tolera VO, O bolo Dx 10%: <strong>${bolusD10} mL</strong> IV en 15 min<br>
+        ② Iniciar/aumentar infusión a VIG 6–8 mg/kg/min<br>
+        ③ Glicemia capilar a los 30 min post-intervención<br>
+        ④ Si persiste &lt; 47 mg/dL → escalar concentración`;
+    } else if (hasSx && isHypo) {
+      inner += `<strong style="color:#ef4444">Hipoglicemia sintomática:</strong><br>
+        ① Bolo Dx 10%: <strong>${bolusD10} mL</strong> (200 mg/kg) IV en 3–5 min<br>
+        ② Infusión continua VIG 6–8 mg/kg/min<br>
+        ③ Glicemia capilar c/30 min hasta estabilización<br>
+        ④ Si no responde → escalar VIG (ver pestaña Escalamiento)<br>
+        ⑤ Si VIG ≥ 12.5 → Hidrocortisona + muestra crítica`;
+    } else if (hasSx && !isHypo) {
+      inner += `<strong style="color:#f97316">Síntomas presentes sin glicemia registrada:</strong><br>
+        ① Medir glicemia capilar <strong>inmediatamente</strong><br>
+        ② No demorar tratamiento si hay síntomas graves<br>
+        ③ Confirmar con glucosa sérica de laboratorio central`;
+    }
+    inner += '</div></div>';
+    decisionCard.innerHTML = inner;
+  } else {
+    decisionCard.style.display = 'none';
+  }
+
+  // Bolus card
+  const bolusCard = $('#bolusCard');
+  if (w > 0) {
+    const bD10 = (2*w).toFixed(1);
+    const bMg = (200*w).toFixed(0);
+    const gelDose = (0.5*w).toFixed(1);
+    bolusCard.style.display = 'block';
+    bolusCard.innerHTML = `
+      <div class="card">
+        <div class="card-header"><span class="icon">💉</span><h3>Bolo de rescate</h3></div>
+        <div class="stats-grid">
+          <div class="mini-stat">
+            <div class="ms-label">Dextrosa 10% IV</div>
+            <div class="ms-value">${bD10} mL</div>
+            <div class="ms-sub">(2 mL/kg)</div>
+          </div>
+          <div class="mini-stat">
+            <div class="ms-label">Glucosa total</div>
+            <div class="ms-value">${bMg} mg</div>
+            <div class="ms-sub">(200 mg/kg)</div>
+          </div>
+        </div>
+        <div class="stats-grid" style="margin-top:8px">
+          <div class="mini-stat">
+            <div class="ms-label">Gel Dextrosa 40% VO</div>
+            <div class="ms-value">${gelDose} mL</div>
+            <div class="ms-sub">(0.5 mL/kg bucal)</div>
+          </div>
+          <div class="mini-stat">
+            <div class="ms-label">Equivalente gel</div>
+            <div class="ms-value">${bMg} mg</div>
+            <div class="ms-sub">(200 mg/kg glucosa)</div>
+          </div>
+        </div>
+        <div class="info-box blue">
+          💡 IV: 3–5 min (sintomático) o 15 min (asintomático). Gel bucal: masajear en mucosa yugal, reevaluar a los 30 min. La CPS avala infusiones periféricas hasta Dx 20%. El gel de dextrosa 40% es primera línea en hipoglicemia asintomática con tolerancia oral (Sugar Babies / hypoEXIT trials).
+        </div>
+      </div>`;
+  } else {
+    bolusCard.style.display = 'none';
+  }
+
+  // Update hydro dose
+  updateHydro();
+}
+
+// ── Event bindings ──
+function bindInputs() {
+  $('#weight').addEventListener('input', e => { state.weight = e.target.value; update(); });
+  $('#rate').addEventListener('input', e => { state.rate = e.target.value; update(); });
+  $('#glucose').addEventListener('input', e => { state.glucose = e.target.value; update(); });
+  $('#rateType').addEventListener('change', e => {
+    state.rateType = e.target.value;
+    state.rate = '';
+    $('#rate').value = '';
+    $('#rate').placeholder = e.target.value === 'mlhr' ? 'mL/h' : 'mL/kg/día';
+    update();
+  });
+}
+
+// ── Boot ──
+document.addEventListener('DOMContentLoaded', () => {
+  initTabs();
+  initDexChips();
+  initSymptoms();
+  initLabs();
+  initDiffs();
+  initRefs();
+  initHydro();
+  initDiazoxide();
+  bindInputs();
+  update();
+});
+</script>
+</body>
+</html>
