@@ -350,6 +350,13 @@ select.input{cursor:pointer;padding-right:8px}
         <label class="field-label">Glicemia capilar (mg/dL)</label>
         <input id="glucose" class="input" type="number" step="1" min="0" max="500" placeholder="ej: 35" inputmode="numeric"/>
       </div>
+      <div class="field">
+        <label class="field-label">Edad posnatal</label>
+        <div class="dex-chips" id="ageChips">
+          <button class="dex-chip active" data-age="lt72">&lt; 72 h (umbral 47)</button>
+          <button class="dex-chip" data-age="ge72">≥ 72 h (umbral 60)</button>
+        </div>
+      </div>
       <div id="hypoWarn" style="display:none"></div>
       <div style="margin-top:8px">
         <div style="font-size:0.73rem;color:var(--text-secondary);font-weight:600;margin-bottom:8px">
@@ -378,12 +385,18 @@ select.input{cursor:pointer;padding-right:8px}
     <div class="card">
       <div class="card-header"><span class="icon">🧪</span><h3>Muestra crítica</h3></div>
       <div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:10px;line-height:1.5">
-        Tomar durante el episodio de hipoglicemia (glucosa &lt; 47 mg/dL), <strong style="color:var(--text-primary)">antes</strong> de corregir. Si VIG ≥ 12.5 mg/kg/min sin respuesta, estas muestras son obligatorias.
+        Tomar durante el episodio de hipoglicemia (glucosa sérica &lt; 50 mg/dL), <strong style="color:var(--text-primary)">antes</strong> de corregir — pero <strong style="color:var(--text-primary)">sin demorar el tratamiento</strong> si hay convulsiones o síntomas graves. Indicada si VIG &gt; 8 mg/kg/min, hipoglicemia que persiste después de 48 h o sospecha de causa endocrina/metabólica. <strong style="color:#fca5a5">Siempre antes de la primera dosis de hidrocortisona</strong>: el corticoide invalida cortisol, AGL y cetonas.
       </div>
       <div id="labList" style="display:flex;flex-direction:column;gap:4px"></div>
       <div class="info-box amber" style="margin-top:12px">
         💡 <strong>Seguimiento:</strong> Las determinaciones de seguimiento se realizan con <strong>glicemia capilar</strong> (POC). La confirmación diagnóstica y la muestra crítica requieren <strong>glucosa sérica</strong> de laboratorio central.
       </div>
+    </div>
+
+    <!-- Glucagón -->
+    <div class="card">
+      <div class="card-header"><span class="icon">💉</span><h3>Glucagón (rescate)</h3></div>
+      <div class="hydro-text" id="glucagonText"></div>
     </div>
 
     <!-- Hidrocortisona -->
@@ -409,12 +422,15 @@ select.input{cursor:pointer;padding-right:8px}
       <div class="card-header"><span class="icon">📚</span><h3>Referencias bibliográficas</h3></div>
       <div id="refList" style="display:flex;flex-direction:column;gap:10px;font-size:0.72rem"></div>
       <div class="evidence-note">
-        La AAP y PES definen umbrales operativos distintos. La CPS avala Dx 15–20% por vía periférica basada en un ECA (n=121). La BAPM recomienda escalar VIG en incrementos de 2 mg/kg/min. Todas las guías concuerdan en que VIG &gt; 8 mg/kg/min en las primeras 24h debe hacer sospechar hiperinsulinismo. La PES 2015 establece umbrales de acción de &lt; 50 mg/dL en las primeras 48h y &lt; 60 mg/dL después de 48h.
+        <strong>Umbrales:</strong> esta herramienta usa los de la CPS — &lt; 47 mg/dL (2.6 mmol/L) en las primeras 72 h y &lt; 60 mg/dL (3.3 mmol/L) después. La PES 2015 propone mantener &gt; 50 mg/dL en las primeras 48 h y &gt; 60 mg/dL después en sospecha de trastorno persistente. El ECA hypoEXIT (n=689, ≥ 35 sem, sanos) mostró que tratar la hipoglicemia <em>asintomática</em> con umbral 36 mg/dL no fue inferior a 47 mg/dL en neurodesarrollo a 18 meses.<br>
+        <strong>Vía periférica:</strong> la CPS avala Dx 15–20% periférica (ECA, n=121); la guía australiana recomienda acceso central con Dx &gt; 12%. Si se prevé VIG alta sostenida, planificar acceso central.<br>
+        <strong>Hiperinsulinismo:</strong> BAPM, CPS y AUS concuerdan en que VIG &gt; 8 mg/kg/min debe hacer sospechar hiperinsulinismo. La CPS sugiere consulta especializada con VIG &gt; 10.<br>
+        <strong>Hidrocortisona:</strong> dosis de los formularios neonatales (ANMF 2022, QCG): 1–2 mg/kg/dosis c/6–8 h; máximo habitual 2.5 mg/kg/dosis c/6 h.
       </div>
     </div>
 
     <div class="footer">
-      <div class="author">Dr. Jano Jaramillo 2026</div>
+      <div class="author">Dr. Jano Jaramillo 2026 · v2 (nov 2026)</div>
       Herramienta de apoyo clínico — No reemplaza el juicio médico
     </div>
   </section>
@@ -431,7 +447,9 @@ select.input{cursor:pointer;padding-right:8px}
 const DEXTROSE_OPTIONS = [5, 7.5, 10, 12.5, 15, 20, 25];
 const ESC_CONCENTRATIONS = [10, 12.5, 15, 20];
 const HYDRO_THRESHOLD = 12.5;
-const HYPO_THRESHOLD = 47;
+const HI_THRESHOLD = 8;          // VIG > 8 → sospechar hiperinsulinismo
+const HYPO_THRESHOLDS = { lt72: 47, ge72: 60 }; // CPS 2019: 2.6 mmol/L (<72 h) · 3.3 mmol/L (≥72 h)
+const HYDRO_DOSE = { low: 1, high: 2, max: 2.5 }; // mg/kg/dosis
 const ESC_RATES = [60, 80, 100, 120, 150];
 
 const SYMPTOMS = [
@@ -448,10 +466,11 @@ const SYMPTOMS = [
 ];
 
 const CRITICAL_LABS = [
-  "Insulina sérica","Glucagón","Cortisol sérico","Glucosa sérica (lab central)",
-  "Hormona de crecimiento","Ácidos grasos libres","β-hidroxibutirato","Péptido C",
-  "Lactato","Amonio","Acilcarnitinas (perfil)","Aminoácidos plasmáticos",
+  "Glucosa sérica (lab central)","Insulina sérica","β-hidroxibutirato","Ácidos grasos libres","Cortisol sérico",
+  "Hormona de crecimiento","Péptido C","Lactato","Amonio","Gases + anion gap",
+  "Acilcarnitinas (perfil)","Aminoácidos plasmáticos","Cetonas/sustancias reductoras en orina",
 ];
+const CRITICAL_LABS_PRIORITY = 5;
 
 const DIFFERENTIALS = [
   { cat:"Hiperinsulinismo", items:"Congénito (KATP, GDH-HI, GCK-HI), transitorio, IDM, Beckwith-Wiedemann" },
@@ -461,25 +480,29 @@ const DIFFERENTIALS = [
 ];
 
 const REFERENCES = [
-  { tag:"AAP", color:"#3b82f6", text:"Committee on Fetus and Newborn. Postnatal Glucose Homeostasis in Late-Preterm and Term Infants. Pediatrics. 2011;127(3):575–579. Actualización AAP 2022 — Screening and Management of Postnatal Glucose Homeostasis in Late-Preterm and Term Newborns." },
+  { tag:"AAP", color:"#3b82f6", text:"Adamkin DH; Committee on Fetus and Newborn. Postnatal glucose homeostasis in late-preterm and term infants. Pediatrics. 2011;127(3):575–579." },
   { tag:"CPS", color:"#ef4444", text:"Narvey MR, Marks SD; Canadian Paediatric Society. The screening and management of newborns at risk for low blood glucose. Paediatr Child Health. 2019;24(8):536–554." },
-  { tag:"EFCNI/BAPM", color:"#10b981", text:"Giouleka S, et al. Diagnosis and Management of Neonatal Hypoglycemia: A Comprehensive Review of Guidelines (AAP, BAPM, EFCNI, CPS, PES, AUS). Children. 2023;10(7):1220." },
-  { tag:"PES", color:"#f59e0b", text:"Thornton PS, et al. Recommendations from the Pediatric Endocrine Society for Evaluation and Management of Persistent Hypoglycemia in Neonates, Infants, and Children. J Pediatr. 2015;167(2):238–245." },
-  { tag:"Sugar Babies", color:"#8b5cf6", text:"Harris DL, et al. Dextrose gel for neonatal hypoglycaemia (the Sugar Babies Study): a randomised, double-blind, placebo-controlled trial. Lancet. 2013;382(9910):2077–2083. hypoEXIT Trial — Harris DL, et al. Lancet. 2022;400(10347):253–264." },
+  { tag:"BAPM", color:"#10b981", text:"British Association of Perinatal Medicine. Identification and Management of Neonatal Hypoglycaemia in the Full Term Infant – A Framework for Practice. BAPM; 2017." },
+  { tag:"Revisión", color:"#14b8a6", text:"Giouleka S, Gkiouleka M, Tsakiridis I, et al. Diagnosis and management of neonatal hypoglycemia: a comprehensive review of guidelines. Children (Basel). 2023;10(7):1220." },
+  { tag:"PES", color:"#f59e0b", text:"Thornton PS, Stanley CA, De Leon DD, et al. Recommendations from the Pediatric Endocrine Society for evaluation and management of persistent hypoglycemia in neonates, infants, and children. J Pediatr. 2015;167(2):238–245." },
+  { tag:"Sugar Babies", color:"#8b5cf6", text:"Harris DL, Weston PJ, Signal M, Chase JG, Harding JE. Dextrose gel for neonatal hypoglycaemia (the Sugar Babies Study): a randomised, double-blind, placebo-controlled trial. Lancet. 2013;382(9910):2077–2083." },
+  { tag:"hypoEXIT", color:"#a855f7", text:"van Kempen AAMW, Eskes PF, Nuytemans DHGM, et al.; HypoEXIT Study Group. Lower versus traditional treatment threshold for neonatal hypoglycemia. N Engl J Med. 2020;382(6):534–544." },
+  { tag:"Hidrocortisona", color:"#ec4899", text:"Australasian Neonatal Medicines Formulary (ANMF) consensus group. Hydrocortisone – Newborn use only. 2022. · Queensland Clinical Guidelines. Neonatal monograph: Hydrocortisone. 2021." },
+  { tag:"FDA", color:"#64748b", text:"US Food and Drug Administration. Drug Safety Communication: FDA warns about a serious lung condition in infants and newborns treated with Proglycem (diazoxide). 16 jul 2015." },
 ];
 
 const ESC_STEPS = [
   { step:1, gir:"5–6",  conc:"Dx 10%",   vol:"60–80",  desc:"Inicio estándar. Bolo 200 mg/kg si sintomático. Considerar gel de dextrosa 40% (200 mg/kg bucal) si tolera vía oral.", color:"#10b981" },
   { step:2, gir:"6–8",  conc:"Dx 10%",   vol:"80–120", desc:"Aumentar volumen. Control capilar c/30–60 min.", color:"#3b82f6" },
-  { step:3, gir:"8–10", conc:"Dx 12.5%", vol:"80–120", desc:"Aumentar concentración. Considerar acceso central si >12.5%. Sospechar HI si persiste >48h.", color:"#f59e0b" },
-  { step:4, gir:"10–12",conc:"Dx 15%",   vol:"80–100", desc:"Sospechar hiperinsulinismo si >8 mg/kg/min en primeras 24h. Considerar diazóxido si confirmado.", color:"#f97316" },
-  { step:5, gir:"≥12.5",conc:"Dx 15–20%",vol:"80–120", desc:"HIDROCORTISONA 5 mg/kg IV c/6–8h. Muestra crítica obligatoria. Referencia a Endocrinología. Considerar octreotida si refractario.", color:"#ef4444" },
+  { step:3, gir:"8–10", conc:"Dx 12.5%", vol:"80–120", desc:"Aumentar concentración. VIG > 8 → sospechar hiperinsulinismo: tomar muestra crítica en el próximo episodio. Glucagón si no hay acceso o respuesta. CPS: periférica hasta Dx 20%; AUS: central si > 12%.", color:"#f59e0b" },
+  { step:4, gir:"10–12",conc:"Dx 15%",   vol:"80–100", desc:"Muestra crítica obligatoria. Consulta a Endocrinología (CPS: VIG > 10). Planificar acceso central. Considerar infusión de glucagón como puente.", color:"#f97316" },
+  { step:5, gir:"≥12.5",conc:"Dx 15–20%",vol:"80–120", desc:"Tras la muestra crítica: HIDROCORTISONA 1–2 mg/kg/dosis IV c/8 h. Acceso central. Si se confirma hiperinsulinismo → diazóxido. Octreotida solo bajo Endocrinología (riesgo de ECN).", color:"#ef4444" },
 ];
 
 // ── State ──
 let state = {
   weight: "", dextrose: 10, rateType: "mlhr", rate: "",
-  glucose: "", symptoms: {}, activeTab: "calc",
+  glucose: "", age: "lt72", symptoms: {}, activeTab: "calc",
   qgirTarget: 8, qgirConc: 10,
 };
 
@@ -569,7 +592,7 @@ function initSymptoms() {
 function initLabs() {
   const list = $('#labList');
   CRITICAL_LABS.forEach((lab, i) => {
-    const isPri = i < 4;
+    const isPri = i < CRITICAL_LABS_PRIORITY;
     const item = h('div', { class: 'lab-item ' + (isPri ? 'priority' : 'normal') },
       h('span',{class:'dot'}, isPri ? '🔴' : '🔵'),
       lab,
@@ -614,12 +637,12 @@ function initHydro() {
 function initDiazoxide() {
   const el = $('#diazoxideText');
   el.innerHTML = `
-    <strong style="color:#f59e0b">Indicación:</strong> Hiperinsulinismo congénito confirmado o sospecha alta (VIG &gt; 8 mg/kg/min persistente).<br><br>
-    <strong>Dosis:</strong> 5–15 mg/kg/día VO dividido c/8–12h. Inicio: 5 mg/kg/día, titular al alza c/48–72h.<br><br>
-    <strong>Monitoreo:</strong> Retención hídrica (peso diario), hipertricosis, hiperuricemia. Considerar uso concomitante de hidroclorotiazida 2 mg/kg/día para sinergismo y reducción de retención hídrica.<br><br>
-    <strong>Respuesta:</strong> Evaluable a las 5 días. Si no responde → considerar formas focales (KATP) → 18F-DOPA PET/CT → cirugía pancreática.
-    <div class="info-box amber" style="margin-top:10px">
-      ⚠️ <strong>Contraindicaciones relativas:</strong> Cardiopatía con shunt D→I, hiperuricemia severa. En neonatos prematuros extremos, valorar riesgo-beneficio.
+    <strong style="color:#f59e0b">Indicación:</strong> Hiperinsulinismo <strong>demostrado</strong> en la muestra crítica (glucosa &lt; 50 mg/dL con insulina detectable, β-hidroxibutirato &lt; 1.8 mmol/L, AGL &lt; 1.7 mmol/L, o respuesta a glucagón con ↑ glucosa ≥ 30 mg/dL). Una VIG alta por sí sola no basta. Decidir con Endocrinología.<br><br>
+    <strong>Dosis:</strong> 5–15 mg/kg/día VO dividido c/8–12 h. En el neonato iniciar en el extremo bajo (5 mg/kg/día) y titular c/48–72 h.<br><br>
+    <strong>Monitoreo:</strong> Retención hídrica (peso y balance diarios), sodio, hemograma (neutropenia, trombocitopenia), ácido úrico, hipertricosis. Suele asociarse un diurético tiazídico (p. ej., hidroclorotiazida 1–2 mg/kg/día c/12 h) para contrarrestar la retención hídrica.<br><br>
+    <strong>Respuesta:</strong> Evaluable tras ~5 días (prueba de ayuno de seguridad). Si no responde → estudio genético (ABCC8/KCNJ11) → descartar forma focal con 18F-DOPA PET/CT → cirugía pancreática en centro especializado.
+    <div class="info-box red" style="margin-top:10px">
+      ⚠️ <strong>Hipertensión pulmonar</strong> (alerta FDA 2015): mayor riesgo en prematuros, PEG, DAP, cardiopatía congénita, enfermedad pulmonar o sobrecarga hídrica. Ecocardiograma antes de iniciar y a los pocos días; suspender si aparece HP.
     </div>
   `;
 }
@@ -627,13 +650,35 @@ function initDiazoxide() {
 function updateHydro() {
   const w = parseFloat(state.weight) || 0;
   const el = $('#hydroText');
+  const lo = (HYDRO_DOSE.low*w).toFixed(1), hi = (HYDRO_DOSE.high*w).toFixed(1), mx = (HYDRO_DOSE.max*w).toFixed(1);
   el.innerHTML = `
-    <strong style="color:#f59e0b">Indicación:</strong> VIG ≥ 12.5 mg/kg/min sin lograr euglicemia<br><br>
-    <strong>Dosis:</strong> 5 mg/kg/dosis IV cada 6–8 horas<br>
-    ${w > 0 ? `<span style="color:var(--accent-blue-light)">→ Para ${w} kg: <strong>${(5*w).toFixed(1)} mg</strong> por dosis</span><br>` : ''}
+    <strong style="color:#f59e0b">Indicación:</strong> VIG ≥ 12.5 mg/kg/min sin lograr euglicemia, o sospecha de insuficiencia suprarrenal (hipotensión refractaria, hiponatremia/hiperkalemia, defectos de línea media, micropene).<br><br>
+    <strong>Dosis:</strong> 1–2 mg/kg/dosis IV c/8 h (rango c/6–8 h; máximo habitual 2.5 mg/kg/dosis c/6 h)<br>
+    ${w > 0 ? `<span style="color:var(--accent-blue-light)">→ Para ${w} kg: <strong>${lo}–${hi} mg</strong> por dosis c/8 h · máx. ${mx} mg c/6 h</span><br>` : ''}
     <br>
-    <strong>Mecanismo:</strong> Estimula la gluconeogénesis hepática y reduce la utilización periférica de glucosa. Efecto mediado por receptores glucocorticoides hepáticos (PEPCK, G6Pasa).<br><br>
-    <strong>Precaución:</strong> Descartar insuficiencia suprarrenal. Evaluar cortisol sérico previo al inicio. No usar como primera línea sin haber agotado escalamiento de VIG.
+    <strong>Duración:</strong> La más corta posible. Al estabilizarse la glucemia por 24–48 h, reducir y suspender en 2–5 días. Los cursos largos (&gt; 7–14 días) requieren descenso gradual.<br><br>
+    <strong>Mecanismo:</strong> Estimula la gluconeogénesis hepática (PEPCK, G6Pasa) y reduce la utilización periférica de glucosa. Inicio de efecto en horas: no es un rescate inmediato.<br><br>
+    <div class="info-box red" style="margin-top:0">
+      ⚠️ <strong>Antes de la 1.ª dosis:</strong> tomar la <strong>muestra crítica completa</strong> (insulina, β-OHB, AGL, cortisol, GH). La hidrocortisona invalida el estudio. Un cortisol bajo durante la hipoglicemia neonatal <strong>no basta</strong> para diagnosticar insuficiencia suprarrenal.
+    </div>
+    <div class="info-box amber">
+      <strong>Precauciones:</strong> Si la causa es <strong>hiperinsulinismo</strong>, el beneficio es escaso: no debe retrasar el diagnóstico ni el diazóxido. Evitar el uso simultáneo con indometacina/ibuprofeno (riesgo de perforación intestinal espontánea en el prematuro). Vigilar hiperglicemia, hipertensión e infección.
+    </div>
+  `;
+}
+
+function updateGlucagon() {
+  const w = parseFloat(state.weight) || 0;
+  const el = $('#glucagonText');
+  el.innerHTML = `
+    <strong style="color:#f59e0b">Indicación:</strong> Rescate de hipoglicemia sin acceso IV, o puente con VIG &gt; 8 mg/kg/min mientras se coloca acceso central o se define la causa. Moviliza el glucógeno hepático: es útil en hiperinsulinismo e inútil si las reservas están agotadas (RCIU grave, prematuro extremo).<br><br>
+    <strong>Bolo IM/IV/SC:</strong> 200 µg/kg (0.2 mg/kg); máximo 1 mg (BAPM, CPS, AUS)<br>
+    ${w > 0 ? `<span style="color:var(--accent-blue-light)">→ Para ${w} kg: <strong>${Math.min(0.2*w,1).toFixed(2)} mg</strong> (${Math.round(Math.min(200*w,1000))} µg)</span><br>` : ''}
+    <strong>Infusión IV:</strong> 10–20 µg/kg/h (en algunos protocolos hasta 50 µg/kg/h, con indicación de Endocrinología)<br>
+    ${w > 0 ? `<span style="color:var(--accent-blue-light)">→ Para ${w} kg: <strong>${(10*w).toFixed(0)}–${(20*w).toFixed(0)} µg/h</strong></span><br>` : ''}
+    <br>
+    <strong>Efectos adversos:</strong> Vómitos, hiponatremia, trombocitopenia, rash (eritema necrolítico migratorio en infusiones prolongadas).<br>
+    <span style="color:var(--text-secondary)">Una respuesta glucémica ≥ 30 mg/dL tras el bolo durante la hipoglicemia apoya el diagnóstico de hiperinsulinismo (PES).</span>
   `;
 }
 
@@ -759,7 +804,10 @@ function updateQGIR(card, w) {
 
   if (state.qgirTarget >= HYDRO_THRESHOLD) {
     results.appendChild(h('div',{class:'info-box red',style:{marginTop:'8px'}},
-      '⚠️ VIG ≥ 12.5 → Hidrocortisona + muestra crítica obligatoria'));
+      '⚠️ VIG ≥ 12.5 → Muestra crítica PRIMERO, luego hidrocortisona 1–2 mg/kg/dosis c/8 h'));
+  } else if (state.qgirTarget > HI_THRESHOLD) {
+    results.appendChild(h('div',{class:'info-box amber',style:{marginTop:'8px'}},
+      '⚠️ VIG > 8 → Sospechar hiperinsulinismo: muestra crítica en el próximo episodio'));
   }
   if (mlkgday > 150) {
     results.appendChild(h('div',{class:'info-box amber',style:{marginTop:'6px',fontSize:'0.67rem'}},
@@ -777,7 +825,8 @@ function update() {
 
   const gir = calcGIR(w, state.dextrose, effectiveRate);
   const sev = severity(gir);
-  const isHypo = g > 0 && g < HYPO_THRESHOLD;
+  const hypoT = HYPO_THRESHOLDS[state.age];
+  const isHypo = g > 0 && g < hypoT;
   const symptomKeys = Object.keys(state.symptoms).filter(k => state.symptoms[k]);
   const hasSx = symptomKeys.length > 0;
   const hasSeizures = !!state.symptoms.seizures;
@@ -794,7 +843,7 @@ function update() {
   const hypoWarn = $('#hypoWarn');
   if (isHypo) {
     hypoWarn.style.display = 'block';
-    hypoWarn.innerHTML = '<div class="hypo-warn">⚠️ Hipoglicemia (&lt; 47 mg/dL) — Seguimiento con glicemia capilar cada 30–60 min</div>';
+    hypoWarn.innerHTML = `<div class="hypo-warn">⚠️ Hipoglicemia (&lt; ${hypoT} mg/dL, ${state.age==='lt72'?'&lt; 72 h':'≥ 72 h'}) — Seguimiento con glicemia capilar cada 30–60 min${g < 36 ? ' · <strong>&lt; 36 mg/dL: tratar aunque sea asintomática</strong>' : ''}</div>`;
   } else {
     hypoWarn.style.display = 'none';
   }
@@ -815,12 +864,17 @@ function update() {
         <div class="critical-alert">
           <div class="title">⚠️ VIG ≥ 12.5 mg/kg/min — ALERTA CRÍTICA</div>
           <div class="body">
-            • Iniciar <strong>Hidrocortisona</strong> 5 mg/kg/dosis IV c/6–8h<br>
-            • Tomar <strong>muestra crítica</strong> durante hipoglicemia<br>
-            • Considerar hiperinsulinismo congénito<br>
+            • <strong>Primero</strong> tomar la <strong>muestra crítica</strong> durante la hipoglicemia<br>
+            • Luego <strong>hidrocortisona</strong> 1–2 mg/kg/dosis IV c/8 h${w > 0 ? ` (${(HYDRO_DOSE.low*w).toFixed(1)}–${(HYDRO_DOSE.high*w).toFixed(1)} mg)` : ''}<br>
+            • Glucagón como puente${w > 0 ? ` (bolo ${Math.min(0.2*w,1).toFixed(2)} mg)` : ''}; acceso central<br>
             • Consulta a Endocrinología Pediátrica<br>
-            • Evaluar necesidad de diazóxido u octreotida
+            • Diazóxido solo si se demuestra hiperinsulinismo; octreotida solo bajo Endocrinología
           </div>
+        </div>`;
+    } else if (gir > HI_THRESHOLD) {
+      critHTML = `
+        <div class="info-box amber" style="text-align:left">
+          ⚠️ <strong>VIG &gt; 8 mg/kg/min:</strong> sospechar hiperinsulinismo. Tomar la muestra crítica en el próximo episodio y considerar glucagón si no hay respuesta.
         </div>`;
     }
     resultBox.innerHTML = `
@@ -854,17 +908,18 @@ function update() {
     inner += '<div class="clinical-text">';
     if (isHypo && !hasSx) {
       inner += `<strong style="color:#f59e0b">Hipoglicemia asintomática:</strong><br>
-        ① Gel de dextrosa 40% bucal (200 mg/kg) si tolera VO, O bolo Dx 10%: <strong>${bolusD10} mL</strong> IV en 15 min<br>
-        ② Iniciar/aumentar infusión a VIG 6–8 mg/kg/min<br>
-        ③ Glicemia capilar a los 30 min post-intervención<br>
-        ④ Si persiste &lt; 47 mg/dL → escalar concentración`;
+        ① Si tolera VO: gel de dextrosa 40% bucal (200 mg/kg) <strong>+ toma de alimento</strong><br>
+        ② Glicemia capilar a los 30 min post-intervención<br>
+        ③ Si persiste &lt; ${hypoT} mg/dL tras 2 intentos, o no tolera VO → infusión IV a VIG 5–8 mg/kg/min (bolo Dx 10% ${bolusD10} mL en 15 min opcional)<br>
+        ④ Si no responde → escalar VIG (ver pestaña Escalamiento)`;
     } else if (hasSx && isHypo) {
       inner += `<strong style="color:#ef4444">Hipoglicemia sintomática:</strong><br>
         ① Bolo Dx 10%: <strong>${bolusD10} mL</strong> (200 mg/kg) IV en 3–5 min<br>
         ② Infusión continua VIG 6–8 mg/kg/min<br>
         ③ Glicemia capilar c/30 min hasta estabilización<br>
         ④ Si no responde → escalar VIG (ver pestaña Escalamiento)<br>
-        ⑤ Si VIG ≥ 12.5 → Hidrocortisona + muestra crítica`;
+        ⑤ VIG &gt; 8 → sospechar hiperinsulinismo, muestra crítica, glucagón<br>
+        ⑥ VIG ≥ 12.5 → muestra crítica <strong>primero</strong>, luego hidrocortisona 1–2 mg/kg/dosis c/8 h`;
     } else if (hasSx && !isHypo) {
       inner += `<strong style="color:#f97316">Síntomas presentes sin glicemia registrada:</strong><br>
         ① Medir glicemia capilar <strong>inmediatamente</strong><br>
@@ -912,15 +967,16 @@ function update() {
           </div>
         </div>
         <div class="info-box blue">
-          💡 IV: 3–5 min (sintomático) o 15 min (asintomático). Gel bucal: masajear en mucosa yugal, reevaluar a los 30 min. La CPS avala infusiones periféricas hasta Dx 20%. El gel de dextrosa 40% es primera línea en hipoglicemia asintomática con tolerancia oral (Sugar Babies / hypoEXIT trials).
+          💡 IV: 3–5 min (sintomático) o 15 min (asintomático). Gel bucal: masajear en mucosa yugal, reevaluar a los 30 min. La CPS avala infusiones periféricas hasta Dx 20%. El gel de dextrosa 40% + alimentación es primera línea en hipoglicemia asintomática con tolerancia oral (CPS, BAPM; ECA Sugar Babies).
         </div>
       </div>`;
   } else {
     bolusCard.style.display = 'none';
   }
 
-  // Update hydro dose
+  // Update weight-based drug doses
   updateHydro();
+  updateGlucagon();
 }
 
 // ── Event bindings ──
@@ -928,6 +984,11 @@ function bindInputs() {
   $('#weight').addEventListener('input', e => { state.weight = e.target.value; update(); });
   $('#rate').addEventListener('input', e => { state.rate = e.target.value; update(); });
   $('#glucose').addEventListener('input', e => { state.glucose = e.target.value; update(); });
+  $$('#ageChips .dex-chip').forEach(b => b.addEventListener('click', () => {
+    state.age = b.dataset.age;
+    $$('#ageChips .dex-chip').forEach(x => x.classList.toggle('active', x === b));
+    update();
+  }));
   $('#rateType').addEventListener('change', e => {
     state.rateType = e.target.value;
     state.rate = '';
